@@ -1,11 +1,6 @@
 ﻿using HarmonyLib;
 using Rendering;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Emit;
-using System.Text;
-using System.Threading.Tasks;
 using static Rendering.BlockTileRenderer;
 
 namespace ChainErrand {
@@ -15,6 +10,10 @@ namespace ChainErrand {
    /// </summary>
    public static class OverlayTileRenderer {
       public static Dictionary<KeyValuePair<BuildingDef, RenderInfoLayer>, RenderInfo> overlayRenderInfos = new();
+
+      // ChainOverlay already tracks visible errands. Count cells so multiple errands in
+      // the same chunk share a single draw, even when one of them leaves the view.
+      private static readonly Dictionary<(RenderInfo info, int x, int y), int> chunkCounts = new();
 
       public static void RenderTile(int cell, BuildingDef tileDef, bool isReplacement, SimHashes element) {
          KeyValuePair<BuildingDef, RenderInfoLayer> key = new KeyValuePair<BuildingDef, RenderInfoLayer>(tileDef, GetRenderInfoLayer(isReplacement, element));
@@ -28,6 +27,10 @@ namespace ChainErrand {
          if(!renderInfo.occupiedCells.ContainsKey(cell))
          {
             renderInfo.AddCell(cell);
+            var chunk = GetChunkIdx(cell);
+            var chunkKey = (renderInfo, chunk.x, chunk.y);
+            chunkCounts.TryGetValue(chunkKey, out int count);
+            chunkCounts[chunkKey] = count + 1;
          }
       }
 
@@ -35,11 +38,21 @@ namespace ChainErrand {
          if(!overlayRenderInfos.TryGetValue(new KeyValuePair<BuildingDef, RenderInfoLayer>(tileDef, GetRenderInfoLayer(isReplacement, element)), out RenderInfo renderInfo))
             return;
 
+         if(!renderInfo.occupiedCells.ContainsKey(cell))
+            return;
+
          renderInfo.RemoveCell(cell);
+         var chunk = GetChunkIdx(cell);
+         var key = (renderInfo, chunk.x, chunk.y);
+         if(chunkCounts[key] == 1)
+            chunkCounts.Remove(key);
+         else
+            chunkCounts[key]--;
       }
 
 
       public static void FreeResources() {
+         chunkCounts.Clear();
          foreach(var renderInfo in overlayRenderInfos.Values)
          {
             if(renderInfo != null)
@@ -50,42 +63,17 @@ namespace ChainErrand {
 
       [HarmonyPatch(typeof(BlockTileRenderer), "Render")]
       public static class BlockTileRenderer_Render_Patch {
-         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator) {
-            List<CodeInstruction> codes = new List<CodeInstruction>(instructions);
+         // Draw once after the tile pass, independently of the game's render layers
+         // and its choice of camera bounds (including extended views and captures).
+         public static void Postfix(BlockTileRenderer __instance, bool __runOriginal) {
+            if(!__runOriginal || chunkCounts.Count == 0 || World.Instance.blockTileRenderer != __instance)
+               return;
 
-            List<CodeInstruction> codesCluster = new List<CodeInstruction>();
-            codesCluster.Add(new CodeInstruction(OpCodes.Ldarg_0));// load BlockTileRenderer
-            codesCluster.Add(new CodeInstruction(OpCodes.Ldloc_S, 7));// load x
-            codesCluster.Add(new CodeInstruction(OpCodes.Ldloc_S, 6));// load y
-            codesCluster.Add(new CodeInstruction(OpCodes.Call, SymbolExtensions.GetMethodInfo(() => RenderOverlayTiles(default, default, default))));
-
-            int afterRenderIndex = -1;
-            for(int i = 0; i < codes.Count; i++)
+            foreach(var entry in chunkCounts)
             {
-               if(codes[i].Calls(SymbolExtensions.GetMethodInfo(() => ((RenderInfo)default).Render(default, default))))
-               {
-                  afterRenderIndex = i + 1;
-                  break;
-               }
-            }
-            if(afterRenderIndex == -1)
-               throw new Exception(Main.debugPrefix + "Render() method could not be found");
-
-            codes.InsertRange(afterRenderIndex, codesCluster);
-
-            return codes.AsEnumerable();
-         }
-      }
-      private static void RenderOverlayTiles(BlockTileRenderer tileRenderer, int chunk_x, int chunk_y) {
-         if(World.Instance.blockTileRenderer != tileRenderer)
-            return;// just for safety
-
-         foreach(var renderInfo in overlayRenderInfos.Values)
-         {
-            if(renderInfo != null)
-            {
-               renderInfo.Rebuild(tileRenderer, chunk_x, chunk_y, MeshUtil.vertices, MeshUtil.uvs, MeshUtil.indices, MeshUtil.colours);
-               renderInfo.Render(chunk_x, chunk_y);
+               var (info, x, y) = entry.Key;
+               info.Rebuild(__instance, x, y, MeshUtil.vertices, MeshUtil.uvs, MeshUtil.indices, MeshUtil.colours);
+               info.Render(x, y);
             }
          }
       }
