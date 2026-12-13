@@ -41,9 +41,7 @@ namespace HighlightOverlay.Patches {
                OverlayLegend.OverlayInfo overlayInfo = new OverlayLegend.OverlayInfo() {
                   name = Strings.MYSTRINGS.UI.OVERLAYS.HIGHLIGHTMODE.NAME,
                   mode = HighlightMode.ID,
-                  infoUnits = new List<OverlayLegend.OverlayInfoUnit>() {
-                  new OverlayLegend.OverlayInfoUnit(Assets.GetSprite("ho_overlayicon"), "If you see this, something went wrong", Color.white, Color.white)
-               },// infoUnits can't be null, because otherwise the diagram won't be displayed
+                  infoUnits = null,
                   isProgrammaticallyPopulated = true,
                   diagrams = new List<GameObject>() { HighlightOverlayDiagram.diagramPrefab }
                };

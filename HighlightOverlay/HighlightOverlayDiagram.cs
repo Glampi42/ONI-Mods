@@ -133,8 +133,8 @@ namespace HighlightOverlay {
          trueColorContainer.transform.SetParent(extraOptionsContainer.transform);
          trueColorContainer.SetActive(true);
          layoutGrouph = trueColorContainer.AddComponent<HorizontalLayoutGroup>();
-         layoutGrouph.childControlHeight = false;
-         layoutGrouph.childControlWidth = false;
+         layoutGrouph.childControlHeight = true;
+         layoutGrouph.childControlWidth = true;
          layoutGrouph.childForceExpandHeight = false;
          layoutGrouph.childForceExpandWidth = false;
          layoutGrouph.spacing = 5f;
@@ -153,8 +153,8 @@ namespace HighlightOverlay {
          preserveOptionsContainer.transform.SetParent(extraOptionsContainer.transform);
          preserveOptionsContainer.SetActive(true);
          layoutGrouph = preserveOptionsContainer.AddComponent<HorizontalLayoutGroup>();
-         layoutGrouph.childControlHeight = false;
-         layoutGrouph.childControlWidth = false;
+         layoutGrouph.childControlHeight = true;
+         layoutGrouph.childControlWidth = true;
          layoutGrouph.childForceExpandHeight = false;
          layoutGrouph.childForceExpandWidth = false;
          layoutGrouph.spacing = 5f;

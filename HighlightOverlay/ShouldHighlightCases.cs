@@ -707,7 +707,7 @@ namespace HighlightOverlay {
 
          if(plantInfo.plantPrefab.TryGetComponent(out Crop crop))
          {
-            if(crop.cropId == itemInfo.itemID.ToString())
+            if(crop.primaryCropId == itemInfo.itemID.ToString())
                return true;
          }
 
