@@ -58,6 +58,18 @@ msgctxt "ChainErrand.Strings.MYSTRINGS.UI.CHAINTOOLSMENU.CREATELINK_TOOLTIP"
 msgid "Create a new link at the end/inside of an existing chain, or expand an existing link"
 msgstr "Создать новое звено цепи в конце/между другими, или расширить уже существующее звено"
 
+msgctxt "ChainErrand.Strings.MYSTRINGS.UI.CHAINTOOLSMENU.DIRECTIONALNUMBERING"
+msgid "Number by Drag Direction"
+msgstr "Пронумеровать вдоль Перетаскивания"
+
+msgctxt "ChainErrand.Strings.MYSTRINGS.UI.CHAINTOOLSMENU.DIRECTIONALNUMBERING_TOOLTIP"
+msgid ""
+"Give each column or row of the dragged area its own link,\n"
+"numbered in the direction in which you started dragging"
+msgstr ""
+"Назначить каждому столбцу или строке перетаскиваемой области свое звено,\n"
+"пронумерованное в направлении, в котором вы начали перетаскивание"
+
 msgctxt "ChainErrand.Strings.MYSTRINGS.UI.CHAINTOOLSMENU.CHAINNUMBER"
 msgid "Chain ID:"
 msgstr "ID Цепи:"

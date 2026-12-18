@@ -58,6 +58,18 @@ msgctxt "ChainErrand.Strings.MYSTRINGS.UI.CHAINTOOLSMENU.CREATELINK_TOOLTIP"
 msgid "Create a new link at the end/inside of an existing chain, or expand an existing link"
 msgstr "Ein neues Kettenglied am Ende/innerhalb einer bestehenden Kette erstellen, oder ein bestehendes Kettenglied erweitern"
 
+msgctxt "ChainErrand.Strings.MYSTRINGS.UI.CHAINTOOLSMENU.DIRECTIONALNUMBERING"
+msgid "Number by Drag Direction"
+msgstr "Entlang der Ziehrichtung Nummerieren"
+
+msgctxt "ChainErrand.Strings.MYSTRINGS.UI.CHAINTOOLSMENU.DIRECTIONALNUMBERING_TOOLTIP"
+msgid ""
+"Give each column or row of the dragged area its own link,\n"
+"numbered in the direction in which you started dragging"
+msgstr ""
+"Weise jeder Spalte oder Zeile des gezogenen Bereichs eigenes Kettenglied zu,\n"
+"nummeriert in der Richtung, in der Sie mit dem Ziehen begonnen haben"
+
 msgctxt "ChainErrand.Strings.MYSTRINGS.UI.CHAINTOOLSMENU.CHAINNUMBER"
 msgid "Chain ID:"
 msgstr "ID der Kette:"
