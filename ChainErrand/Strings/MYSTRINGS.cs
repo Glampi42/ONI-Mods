@@ -43,6 +43,10 @@ namespace ChainErrand.Strings {
             public static LocString CREATELINK = "Create/Expand Link";
             public static LocString CREATELINK_TOOLTIP = "Create a new link at the end/inside of an existing chain, or expand an existing link";
 
+            public static LocString DIRECTIONALNUMBERING = "Number by Drag Direction";
+            public static LocString DIRECTIONALNUMBERING_TOOLTIP = "Give each column or row of the dragged area its own link,\n" +
+               "numbered in the direction in which you started dragging";
+
             public static LocString CHAINNUMBER = "Chain ID:";
             public static LocString CHAINNUMBER_TOOLTIP = "ID of the chain that should be modified";
             public static LocString LINKNUMBER = "Link Nr.:";

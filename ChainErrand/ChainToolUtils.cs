@@ -118,10 +118,59 @@ namespace ChainErrand {
          return errands;
       }
 
-      public static void CreateNewChain(Dictionary<GameObject, HashSet<Workable>> firstLinkErrands) {
+      /// <summary>
+      /// Splits the errands into the rows/columns of the dragged area, ordered along the drag direction. Empty lines are left out.
+      /// A building covering several lines is put into the first of them.
+      /// </summary>
+      /// <param name="errands">The errands of the dragged area</param>
+      /// <param name="area">The dragged area</param>
+      /// <param name="direction">The direction of the drag</param>
+      /// <returns>The errands of each non-empty line.</returns>
+      public static List<Dictionary<GameObject, HashSet<Workable>>> GroupByLine(Dictionary<GameObject, HashSet<Workable>> errands,
+         Extents area, DragDirectionTracker direction) {
+         SortedDictionary<int, Dictionary<GameObject, HashSet<Workable>>> lines = new();
+
+         foreach(var pair in errands)
+         {
+            int line = int.MaxValue;
+            if(pair.Key.TryGetComponent(out Building building))
+            {
+               foreach(int cell in building.PlacementCells)
+               {
+                  Grid.CellToXY(cell, out int x, out int y);
+                  if(x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height)
+                     line = Math.Min(line, direction.LineIndex(x, y));
+               }
+            }
+            if(line == int.MaxValue)
+            {
+               Grid.PosToXY(pair.Key.transform.GetPosition(), out int x, out int y);
+               x = Mathf.Clamp(x, area.x, area.x + area.width - 1);
+               y = Mathf.Clamp(y, area.y, area.y + area.height - 1);
+               line = direction.LineIndex(x, y);
+            }
+
+            if(!lines.TryGetValue(line, out var lineErrands))
+            {
+               lineErrands = new();
+               lines.Add(line, lineErrands);
+            }
+            lineErrands.Add(pair.Key, pair.Value);
+         }
+
+         return lines.Values.ToList();
+      }
+
+      /// <summary>
+      /// Creates a new chain with one link per element of linkErrands.
+      /// </summary>
+      public static void CreateNewChain(List<Dictionary<GameObject, HashSet<Workable>>> linkErrands) {
          Chain chain = ChainsContainer.CreateNewChain();
 
-         chain.CreateOrExpandLink(0, true, firstLinkErrands);
+         for(int i = 0; i < linkErrands.Count; i++)
+         {
+            chain.CreateOrExpandLink(i, true, linkErrands[i]);
+         }
 
          Main.chainTool.SetSelectedChain(chain.chainID);
 
@@ -132,14 +181,18 @@ namespace ChainErrand {
       }
 
       /// <summary>
-      /// Creates a new link / expands an existing one with the specified errands. The chain ID and link number will be taken from ChainTool.
+      /// Creates new links / expands existing ones with the specified errands, in consecutive order.
+      /// The chain ID and the first link number will be taken from ChainTool.
       /// </summary>
-      /// <param name="linkErrands">The errands to be added to the link</param>
-      public static void CreateOrExpandLink(Dictionary<GameObject, HashSet<Workable>> linkErrands) {
+      /// <param name="linkErrands">The errands to be added to each link</param>
+      public static void CreateOrExpandLinks(List<Dictionary<GameObject, HashSet<Workable>>> linkErrands) {
          if(ChainsContainer.TryGetChain(Main.chainTool.GetSelectedChain(), out Chain chain))
          {
             bool createdLastLink = Main.chainTool.GetSelectedLink() > chain.LastLinkNumber();
-            chain.CreateOrExpandLink(Main.chainTool.GetSelectedLink(), Main.chainTool.GetInsertNewLink(), linkErrands);
+            for(int i = 0; i < linkErrands.Count; i++)
+            {
+               chain.CreateOrExpandLink(Main.chainTool.GetSelectedLink() + i, Main.chainTool.GetInsertNewLink(), linkErrands[i]);
+            }
 
             if(!ModConfig.Instance.DisableUIHelp && createdLastLink)
             {
