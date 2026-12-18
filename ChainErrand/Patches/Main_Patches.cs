@@ -28,6 +28,7 @@ namespace ChainErrand.Patches {
             MYSPRITES.SaveSprite("ce_create_link");
             MYSPRITES.SaveSprite("ce_delete_chain");
             MYSPRITES.SaveSprite("ce_delete_link");
+            MYSPRITES.SaveSprite("ce_drag_direction");
 
             Main.ChainedErrandPrecondition.description = MYSTRINGS.UI.CHOREPRECONDITION.NOTFIRSTLINK;// updating the field for localization
 

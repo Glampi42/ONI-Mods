@@ -45,6 +45,15 @@ namespace ChainErrand {
       private SpriteRenderer visualizerRenderer;
       private ChainToolMode currentMode;
 
+      /// <summary>
+      /// Whether dragging over an area numbers its rows/columns along the first axis of the drag.
+      /// </summary>
+      public bool DirectionalNumbering { get; set; }
+
+      private readonly DragDirectionTracker dragDirection = new();
+      private Vector2I dragOrigin;
+      private DirectionArrow directionArrow;
+
       private bool _isStyleDelete = false;
       private bool IsStyleDelete {
          get {
@@ -231,6 +240,7 @@ namespace ChainErrand {
 
       public override void OnDeactivateTool(InterfaceTool newTool) {
          base.OnDeactivateTool(newTool);
+         directionArrow?.Hide();
 
          ChainToolMenu.Instance.HideMenu();
 
@@ -293,6 +303,53 @@ namespace ChainErrand {
          );
 
          visualizer.SetLayerRecursively(LayerMask.NameToLayer("UI"));// same layer as DigTool's visualizer
+
+         directionArrow = new DirectionArrow(gameObject);
+      }
+
+      private bool UsesDirectionalNumbering => DirectionalNumbering &&
+         (currentMode == ChainToolMode.CREATE_CHAIN || currentMode == ChainToolMode.CREATE_LINK);
+
+      /// <summary>
+      /// DragTool only has a drag axis while the selection is restricted to a straight line (DragStraight key).
+      /// </summary>
+      private bool IsStraightDrag => dragAxis != DragAxis.Invalid;
+
+      public override void OnLeftClickDown(Vector3 cursorPos) {
+         base.OnLeftClickDown(cursorPos);
+
+         cursorPos = ClampPositionToWorld(cursorPos, ClusterManager.Instance.activeWorld);
+         Grid.PosToXY(cursorPos, out int x, out int y);
+         dragOrigin = new Vector2I(x, y);
+         dragDirection.Start(x, y);
+         directionArrow.Hide();
+      }
+
+      public override void OnMouseMove(Vector3 cursorPos) {
+         base.OnMouseMove(cursorPos);
+
+         if(!Dragging || !UsesDirectionalNumbering)
+            return;
+
+         cursorPos = ClampPositionToWorld(cursorPos, ClusterManager.Instance.activeWorld);
+         bool straightLine = IsStraightDrag;
+         if(straightLine)
+         {
+            cursorPos = SnapToLine(cursorPos);
+         }
+         Grid.PosToXY(cursorPos, out int x, out int y);
+         dragDirection.Update(x, y, straightLine);
+
+         directionArrow.Show(dragOrigin, new Vector2I(x, y), dragDirection.Direction, areaVisualizerText != Guid.Empty);
+      }
+
+      public override void LateUpdate() {
+         base.LateUpdate();
+
+         if(!Dragging)
+         {
+            directionArrow?.Hide();
+         }
       }
 
 
@@ -326,16 +383,29 @@ namespace ChainErrand {
             }
          }
 
+         bool directional = false;
+         if(UsesDirectionalNumbering)
+         {
+            // the mouse may have moved since the last OnMouseMove
+            Grid.PosToXY(cursorUp, out int x, out int y);
+            dragDirection.Update(x, y, IsStraightDrag);
+            directional = dragDirection.Direction != DragDirection.None;// None: a single cell was selected
+         }
+         directionArrow.Hide();
+
          if(collectedErrands.Count > 0)
          {
+            List<Dictionary<GameObject, HashSet<Workable>>> lines = directional ?
+               ChainToolUtils.GroupByLine(collectedErrands, extents, dragDirection) : null;
+
             switch(currentMode)
             {
                case ChainToolMode.CREATE_CHAIN:
-                  ChainToolUtils.CreateNewChain(collectedErrands);
+                  ChainToolUtils.CreateNewChain(lines ?? new() { collectedErrands });
                   break;
 
                case ChainToolMode.CREATE_LINK:
-                  ChainToolUtils.CreateOrExpandLink(collectedErrands);
+                  ChainToolUtils.CreateOrExpandLinks(lines ?? new() { collectedErrands });
                   break;
 
                case ChainToolMode.DELETE_CHAIN:

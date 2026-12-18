@@ -469,6 +469,20 @@ namespace ChainErrand {
                   UpdateToolModeSelectionDisplay();
                });
 
+               // a checkbox, not a radio toggle like above: it is independent of the selected mode
+               PCheckBox directionalNumbering = new PCheckBox("DirectionalNumbering") {
+                  Text = MYSTRINGS.UI.CHAINTOOLSMENU.DIRECTIONALNUMBERING,
+                  TextStyle = PUITuning.Fonts.TextLightStyle,
+                  InitialState = Main.chainTool.DirectionalNumbering ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED,
+                  Margin = new RectOffset(0, 0, 3, 0),
+                  OnChecked = (checkBox, _) => {
+                     Main.chainTool.DirectionalNumbering = !Main.chainTool.DirectionalNumbering;
+                     PCheckBox.SetCheckState(checkBox, Main.chainTool.DirectionalNumbering ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED);
+                  }
+               };
+               directionalNumbering.AddTo(this.createPanel)
+                  .AddFilterMenuToolTip(MYSTRINGS.UI.CHAINTOOLSMENU.DIRECTIONALNUMBERING_TOOLTIP, this.toolsPanel.rectTransform());
+
                this.numberSelectorPanel.transform.SetAsLastSibling();// this panel should be below the toggles
             };
             Prefabs.RunAfterPrefabsInit(addCreateToggles, nameof(Prefabs.FilterToggleReversedPrefab));
